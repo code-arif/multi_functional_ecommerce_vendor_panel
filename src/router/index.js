@@ -46,6 +46,11 @@ const routes = [
         component: () => import('@/pages/products/WishlistedProductsPage.vue'),
       },
       {
+        path: 'followers',
+        name: 'followers',
+        component: () => import('@/pages/followers/FollowersPage.vue'),
+      },
+      {
         path: 'products/:uuid',
         name: 'products-detail',
         component: () => import('@/pages/products/ProductDetailPage.vue'),

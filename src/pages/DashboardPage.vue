@@ -121,6 +121,14 @@
             <HeartIcon class="w-4 h-4" :style="{ color: 'var(--danger)' }" />
             Wishlisted Products
           </router-link>
+          <router-link to="/followers"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition text-sm"
+            :style="{ color: 'var(--navbar-text)' }"
+            @mouseenter="e => e.target.style.backgroundColor = 'var(--border-light)'"
+            @mouseleave="e => e.target.style.backgroundColor = 'transparent'">
+            <UserGroupIcon class="w-4 h-4" :style="{ color: 'var(--color-primary)' }" />
+            Store Followers
+          </router-link>
           <router-link to="/orders"
             class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition text-sm"
             :style="{ color: 'var(--navbar-text)' }"
@@ -234,6 +242,7 @@ import {
   CheckCircleIcon,
   ArrowPathIcon,
   HeartIcon,
+  UserGroupIcon,
 } from '@heroicons/vue/24/outline'
 
 const auth = useAuthStore()

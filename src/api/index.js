@@ -69,6 +69,7 @@ export const vendorApi = {
   uploadDocument: d    => client.post('/vendor/documents', d, { headers: { 'Content-Type': 'multipart/form-data' } }),
   documents:      ()   => client.get('/vendor/documents'),
   deleteDocument: uuid => client.delete(`/vendor/documents/${uuid}`),
+  followers:      p    => client.get('/vendor/followers', { params: p }),
 }
 
 // ═══════════════════════════════════════════

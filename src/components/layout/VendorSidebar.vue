@@ -138,6 +138,10 @@ const navGroups = [
     ],
   },
   {
+    name: 'Store Followers', icon: UserGroupIcon,
+    direct: true, to: '/followers',
+  },
+  {
     name: 'Orders', icon: ClipboardDocumentListIcon,
     direct: false,
     items: [
