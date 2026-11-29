@@ -133,6 +133,7 @@ const navGroups = [
       { name: 'All Products', to: '/products', icon: ShoppingBagIcon },
       { name: 'Add Product', to: '/products/create', icon: ShoppingBagIcon },
       { name: 'Wishlisted Products', to: '/products/wishlisted', icon: HeartIcon },
+      { name: 'Customer Q&A', to: '/questions', icon: QuestionMarkCircleIcon },
       { name: 'Categories', to: '/categories', icon: TagIcon },
       { name: 'Brands', to: '/brands', icon: BuildingStorefrontIcon },
     ],

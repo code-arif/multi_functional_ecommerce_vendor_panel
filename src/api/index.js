@@ -119,6 +119,14 @@ export const productApi = {
 }
 
 // ═══════════════════════════════════════════
+// PRODUCT Q&A (vendor-scoped)
+// ═══════════════════════════════════════════
+export const questionApi = {
+  list:   p          => client.get('/vendor/questions', { params: p }),
+  answer: (uuid, d)  => client.post(`/vendor/questions/${uuid}/answer`, d),
+}
+
+// ═══════════════════════════════════════════
 // ORDERS (vendor-scoped)
 // ═══════════════════════════════════════════
 export const orderApi = {
