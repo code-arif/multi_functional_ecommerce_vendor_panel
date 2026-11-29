@@ -111,6 +111,7 @@ import {
   MapPinIcon,
   ShieldExclamationIcon,
   TagIcon,
+  HeartIcon,
 } from '@heroicons/vue/24/outline'
 
 defineProps({ sidebarOpen: { type: Boolean, required: true } })
@@ -131,6 +132,7 @@ const navGroups = [
     items: [
       { name: 'All Products', to: '/products', icon: ShoppingBagIcon },
       { name: 'Add Product', to: '/products/create', icon: ShoppingBagIcon },
+      { name: 'Wishlisted Products', to: '/products/wishlisted', icon: HeartIcon },
       { name: 'Categories', to: '/categories', icon: TagIcon },
       { name: 'Brands', to: '/brands', icon: BuildingStorefrontIcon },
     ],
