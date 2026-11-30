@@ -186,16 +186,20 @@ export const reviewApi = {
 }
 
 // ═══════════════════════════════════════════
-// SHIPPING
+// SHIPPING (vendor-scoped)
 // ═══════════════════════════════════════════
 export const shippingApi = {
-  shipments:      p    => client.get('/vendor/shipping/shipments', { params: p }),
-  shipmentShow:   id   => client.get(`/vendor/shipping/shipments/${id}`),
-  updateShipment: (id,d) => client.post(`/vendor/shipping/shipments/${id}/status`, d),
-  tracking:       id   => client.get(`/vendor/shipping/shipments/${id}/tracking`),
-  pickups:        ()   => client.get('/vendor/shipping/pickups'),
-  createPickup:   d    => client.post('/vendor/shipping/pickups', d),
-  cancelPickup:   id   => client.post(`/vendor/shipping/pickups/${id}/cancel`),
+  summary:        ()     => client.get('/vendor/shipping/summary'),
+  couriers:       p      => client.get('/vendor/shipping/couriers', { params: p }),
+  shipments:      p      => client.get('/vendor/shipping/shipments', { params: p }),
+  shipmentShow:   uuid   => client.get(`/vendor/shipping/shipments/${uuid}`),
+  createShipment: d      => client.post('/vendor/shipping/shipments', d),
+  assignCourier:  (u, d) => client.post(`/vendor/shipping/shipments/${u}/assign-courier`, d),
+  updateShipment: (u, d) => client.post(`/vendor/shipping/shipments/${u}/status`, d),
+  tracking:       uuid   => client.get(`/vendor/shipping/shipments/${uuid}/tracking`),
+  pickups:        p      => client.get('/vendor/shipping/pickups', { params: p }),
+  createPickup:   d      => client.post('/vendor/shipping/pickups', d),
+  cancelPickup:   uuid   => client.post(`/vendor/shipping/pickups/${uuid}/cancel`),
 }
 
 // ═══════════════════════════════════════════

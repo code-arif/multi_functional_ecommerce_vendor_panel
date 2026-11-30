@@ -172,13 +172,13 @@ const navGroups = [
   //     { name: 'Transactions', to: '/wallet/transactions', icon: BanknotesIcon },
   //   ],
   // },
-  // {
-  //   name: 'Shipping', icon: TruckIcon,
-  //   items: [
-  //     { name: 'Shipments', to: '/shipping', icon: TruckIcon },
-  //     { name: 'Pickups', to: '/shipping/pickups', icon: TruckIcon },
-  //   ],
-  // },
+  {
+    name: 'Shipping', icon: TruckIcon,
+    items: [
+      { name: 'Shipments', to: '/shipping', icon: TruckIcon },
+      { name: 'Pickups', to: '/shipping/pickups', icon: ClipboardDocumentListIcon },
+    ],
+  },
   // {
   //   name: 'Support', icon: QuestionMarkCircleIcon,
   //   direct: true, to: '/support',

@@ -2,151 +2,527 @@
   <div>
     <Breadcrumb :items="breadcrumbItems" />
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Pickup Requests List -->
-      <div class="lg:col-span-2">
-        <div class="card overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-4 border-b" :style="{ borderColor: 'var(--border-light)' }">
-            <h3 class="font-bold text-sm" :style="{ color: 'var(--text-primary)' }">Pickup Requests</h3>
-            <button @click="showForm = true" class="btn-primary text-xs py-1.5 px-3">
-              <PlusIcon class="w-4 h-4" />
-              New Pickup
-            </button>
-          </div>
-
-          <div v-if="loading" class="p-8 text-center text-sm" :style="{ color: 'var(--text-muted)' }">Loading...</div>
-          <div v-else-if="pickups.length === 0" class="p-8 text-center text-sm" :style="{ color: 'var(--text-muted)' }">
-            <TruckIcon class="w-8 h-8 mx-auto mb-2" />
-            No pickup requests yet
-          </div>
-          <div v-else class="divide-y" :style="{ borderColor: 'var(--border-light)' }">
-            <div v-for="pickup in pickups" :key="pickup.id" class="flex items-center gap-4 px-5 py-3.5">
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-semibold" :style="{ color: 'var(--text-primary)' }">
-                  Pickup #{{ pickup.id }}
-                </p>
-                <p class="text-xs" :style="{ color: 'var(--text-muted)' }">
-                  {{ pickup.address || pickup.location || '—' }}
-                </p>
-              </div>
-              <StatusBadge :value="pickup.status" />
-              <span class="text-xs" :style="{ color: 'var(--text-muted)' }">{{ formatDate(pickup.created_at) }}</span>
-              <button v-if="pickup.status === 'pending'" @click="cancelPickup(pickup.id)"
-                class="text-xs font-semibold px-2 py-1 rounded transition"
-                :style="{ color: 'var(--danger)' }"
-                @mouseenter="e => e.target.style.backgroundColor = 'color-mix(in srgb, var(--danger) 10%, transparent)'"
-                @mouseleave="e => e.target.style.backgroundColor = 'transparent'">
-                Cancel
-              </button>
-            </div>
-          </div>
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="card p-4 flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+          :style="{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 15%, transparent)' }"
+        >
+          <ClipboardDocumentListIcon class="w-5 h-5" :style="{ color: 'var(--color-primary)' }" />
+        </div>
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: 'var(--text-muted)' }">Total Pickups</p>
+          <p class="text-xl font-black" :style="{ color: 'var(--text-primary)' }">
+            {{ Number(summary.total_pickups || 0).toLocaleString() }}
+          </p>
         </div>
       </div>
 
-      <!-- New Pickup Form -->
-      <div v-if="showForm" class="card p-5">
-        <h3 class="font-bold text-sm mb-4" :style="{ color: 'var(--text-primary)' }">New Pickup Request</h3>
-        <form @submit.prevent="submitPickup" class="space-y-4">
-          <div>
-            <label class="label">Pickup Address</label>
-            <textarea v-model="form.address" rows="3" class="input" placeholder="Enter pickup address..."></textarea>
-          </div>
-          <div>
-            <label class="label">Contact Phone</label>
-            <input v-model="form.phone" type="text" class="input" placeholder="Phone number" />
-          </div>
-          <div>
-            <label class="label">Preferred Date</label>
-            <input v-model="form.preferred_date" type="date" class="input" />
-          </div>
-          <div>
-            <label class="label">Notes</label>
-            <textarea v-model="form.notes" rows="2" class="input" placeholder="Special instructions..."></textarea>
-          </div>
-          <div class="flex gap-3">
-            <button type="submit" :disabled="submitting" class="btn-primary flex-1">
-              {{ submitting ? 'Submitting...' : 'Submit Request' }}
-            </button>
-            <button @click="showForm = false" type="button"
-              class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-              :style="{ color: 'var(--text-secondary)' }"
-              @mouseenter="e => e.target.style.backgroundColor = 'var(--border-light)'"
-              @mouseleave="e => e.target.style.backgroundColor = 'transparent'">
-              Cancel
-            </button>
-          </div>
-        </form>
+      <div class="card p-4 flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+          :style="{ backgroundColor: 'color-mix(in srgb, var(--warning) 16%, transparent)' }"
+        >
+          <ClockIcon class="w-5 h-5" :style="{ color: 'var(--warning)' }" />
+        </div>
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: 'var(--text-muted)' }">Pending</p>
+          <p class="text-xl font-black" :style="{ color: 'var(--text-primary)' }">
+            {{ Number(summary.pending_pickups || 0).toLocaleString() }}
+          </p>
+        </div>
+      </div>
+
+      <div class="card p-4 flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+          :style="{ backgroundColor: 'color-mix(in srgb, var(--info) 16%, transparent)' }"
+        >
+          <TruckIcon class="w-5 h-5" :style="{ color: 'var(--info)' }" />
+        </div>
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: 'var(--text-muted)' }">Scheduled</p>
+          <p class="text-xl font-black" :style="{ color: 'var(--text-primary)' }">
+            {{ Number(summary.scheduled_pickups || 0).toLocaleString() }}
+          </p>
+        </div>
+      </div>
+
+      <div class="card p-4 flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+          :style="{ backgroundColor: 'color-mix(in srgb, var(--success) 16%, transparent)' }"
+        >
+          <CheckCircleIcon class="w-5 h-5" :style="{ color: 'var(--success)' }" />
+        </div>
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: 'var(--text-muted)' }">Collected</p>
+          <p class="text-xl font-black" :style="{ color: 'var(--text-primary)' }">
+            {{ Number(summary.completed_pickups || 0).toLocaleString() }}
+          </p>
+        </div>
       </div>
     </div>
+
+    <DataTable
+      :items="pickups"
+      :columns="columns"
+      :loading="loading"
+      searchable
+      :pagination="pagination"
+      search-placeholder="Search reference code, contact name, phone or address..."
+      empty-icon="📦"
+      empty-text="No courier pickup requests yet"
+      @search="q => { search = q; load(1) }"
+      @page="load"
+    >
+      <template #filters>
+        <SelectBox
+          v-model="statusFilter"
+          :options="statusOptions"
+          placeholder="All Status"
+          size="md"
+          @change="load(1)"
+        />
+        <SelectBox
+          v-model="courierFilter"
+          :options="courierFilterOptions"
+          placeholder="All Couriers"
+          searchable
+          size="md"
+          @change="load(1)"
+        />
+      </template>
+
+      <template #actions>
+        <button
+          @click="openModal"
+          class="btn-primary text-xs px-3.5 py-2 inline-flex items-center gap-1.5"
+        >
+          <PlusIcon class="w-4 h-4" />
+          New Pickup
+        </button>
+        <button
+          @click="exportCsv"
+          class="px-3 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5"
+          :style="{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }"
+          title="Export CSV"
+        >
+          <ArrowDownTrayIcon class="w-4 h-4" />
+          Export
+        </button>
+        <button
+          @click="refreshAll"
+          class="px-3 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5"
+          :style="{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }"
+          title="Refresh"
+        >
+          <ArrowPathIcon class="w-4 h-4" />
+          Refresh
+        </button>
+      </template>
+
+      <template #default="{ item }">
+        <td class="table-cell align-top">
+          <p class="font-mono text-xs font-bold" :style="{ color: 'var(--text-primary)' }">
+            {{ item.reference_code }}
+          </p>
+          <p class="text-[11px]" :style="{ color: 'var(--text-muted)' }">
+            Courier: {{ item.courier?.display_name || item.courier?.name || '—' }}
+          </p>
+        </td>
+
+        <td class="table-cell align-top max-w-xs">
+          <p class="text-xs font-semibold" :style="{ color: 'var(--text-primary)' }">
+            {{ item.pickup_date }} ({{ formatTimeRange(item.pickup_time_from, item.pickup_time_to) }})
+          </p>
+          <p class="text-[11px] line-clamp-2 mt-0.5" :style="{ color: 'var(--text-muted)' }">{{ item.address }}</p>
+          <p class="text-[11px]" :style="{ color: 'var(--text-muted)' }">
+            {{ item.contact_name }} • {{ item.contact_phone }}
+          </p>
+        </td>
+
+        <td class="table-cell align-top">
+          <StatusBadge :value="mapStatusBadge(item.status)" :label="formatStatus(item.status)" />
+          <p class="text-[11px] mt-1" :style="{ color: 'var(--text-muted)' }">
+            {{ formatDate(item.picked_up_at || item.scheduled_at || item.created_at) }}
+          </p>
+        </td>
+
+        <td class="table-cell align-top text-right">
+          <button
+            v-if="item.status === 'pending'"
+            @click="cancelTarget = item"
+            class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold"
+          >
+            Cancel
+          </button>
+          <span v-else class="text-xs" :style="{ color: 'var(--text-muted)' }">—</span>
+        </td>
+      </template>
+    </DataTable>
+
+    <!-- Request Pickup Modal -->
+    <Teleport to="body">
+      <div v-if="showModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/55 backdrop-blur-sm" @click="showModal = false" />
+        <div
+          class="relative w-full max-w-lg bg-white rounded-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col"
+          style="box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25)"
+        >
+          <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Request Courier Pickup</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Schedule parcel collection from your warehouse/store</p>
+            </div>
+            <button @click="showModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <XMarkIcon class="w-5 h-5" />
+            </button>
+          </div>
+
+          <form @submit.prevent="submitPickup" class="p-6 overflow-y-auto space-y-4 bg-white">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Courier Partner *</label>
+              <SelectBox
+                v-model="form.courier_uuid"
+                :options="courierModalOptions"
+                placeholder="Select courier..."
+                searchable
+                full-width
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Pickup Date *</label>
+                <input
+                  v-model="form.pickup_date"
+                  type="date"
+                  :min="todayDate"
+                  required
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">From *</label>
+                <input
+                  v-model="form.pickup_time_from"
+                  type="time"
+                  required
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">To *</label>
+                <input
+                  v-model="form.pickup_time_to"
+                  type="time"
+                  required
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Contact Name *</label>
+                <input
+                  v-model="form.contact_name"
+                  type="text"
+                  required
+                  placeholder="Warehouse manager"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Contact Phone *</label>
+                <input
+                  v-model="form.contact_phone"
+                  type="text"
+                  required
+                  placeholder="017..."
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Pickup Address *</label>
+              <textarea
+                v-model="form.address"
+                rows="3"
+                required
+                placeholder="Full store or warehouse street address..."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Notes</label>
+              <textarea
+                v-model="form.notes"
+                rows="2"
+                placeholder="Parcel count / handling instructions..."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" @click="showModal = false" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                :disabled="submitting || !form.courier_uuid"
+                class="px-5 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50"
+                :style="{ backgroundColor: 'var(--color-primary, #10b981)' }"
+              >
+                {{ submitting ? 'Submitting...' : 'Submit Request' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
+
+    <ConfirmModal
+      :show="!!cancelTarget"
+      title="Cancel Pickup Request"
+      :message="`Cancel pickup '${cancelTarget?.reference_code}'?`"
+      :loading="cancelling"
+      @confirm="doCancelPickup"
+      @cancel="cancelTarget = null"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import Breadcrumb from '@ecom/ui/components/Breadcrumb.vue'
+import DataTable from '@ecom/ui/components/DataTable.vue'
+import SelectBox from '@ecom/ui/components/SelectBox.vue'
 import StatusBadge from '@ecom/ui/components/StatusBadge.vue'
+import ConfirmModal from '@ecom/ui/components/ConfirmModal.vue'
+import { useCsvExport } from '@ecom/ui/composables/useCsvExport'
 import { shippingApi } from '@/api'
-
-import { TruckIcon, PlusIcon } from '@heroicons/vue/24/outline'
+import {
+  TruckIcon,
+  ClipboardDocumentListIcon,
+  ClockIcon,
+  CheckCircleIcon,
+  PlusIcon,
+  ArrowDownTrayIcon,
+  ArrowPathIcon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline'
 
 const toast = useToast()
+const { exportToCsv } = useCsvExport()
 
 const pickups = ref([])
+const couriers = ref([])
+const pagination = ref(null)
 const loading = ref(true)
-const showForm = ref(false)
+const search = ref('')
+const statusFilter = ref('all')
+const courierFilter = ref('')
+
+const showModal = ref(false)
 const submitting = ref(false)
-const form = ref({ address: '', phone: '', preferred_date: '', notes: '' })
+const cancelTarget = ref(null)
+const cancelling = ref(false)
+
+const summary = ref({
+  total_pickups: 0,
+  pending_pickups: 0,
+  scheduled_pickups: 0,
+  completed_pickups: 0,
+})
+
+const todayDate = new Date().toISOString().split('T')[0]
+
+const form = reactive({
+  courier_uuid: '',
+  pickup_date: todayDate,
+  pickup_time_from: '10:00',
+  pickup_time_to: '14:00',
+  contact_name: '',
+  contact_phone: '',
+  address: '',
+  notes: '',
+})
 
 const breadcrumbItems = computed(() => [
-  { label: 'Shipping', icon: TruckIcon, to: '/shipping' },
-  { label: 'Pickups', icon: null },
+  { label: 'Shipping', to: '/shipping', icon: TruckIcon },
+  { label: 'Pickups', icon: ClipboardDocumentListIcon },
 ])
 
+const statusOptions = [
+  { value: 'all', label: 'All Statuses' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'scheduled', label: 'Scheduled' },
+  { value: 'picked_up', label: 'Picked Up' },
+  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'failed', label: 'Failed' },
+]
+
+const courierFilterOptions = computed(() => [
+  { value: '', label: 'All Couriers' },
+  ...couriers.value.map(c => ({ value: c.uuid, label: c.display_name || c.name })),
+])
+
+const courierModalOptions = computed(() =>
+  couriers.value.map(c => ({ value: c.uuid, label: c.display_name || c.name }))
+)
+
+const columns = [
+  { key: 'reference', label: 'Reference & Courier', class: 'w-56' },
+  { key: 'schedule', label: 'Pickup Window & Address' },
+  { key: 'status', label: 'Status', class: 'w-36' },
+  { key: 'actions', label: 'Action', class: 'w-28 text-right' },
+]
+
+function mapStatusBadge(status) {
+  if (status === 'picked_up') return 'approved'
+  if (['cancelled', 'failed'].includes(status)) return 'rejected'
+  if (status === 'scheduled') return 'active'
+  return 'pending'
+}
+
+function formatStatus(status) {
+  return String(status || '').replace(/_/g, ' ')
+}
+
+function formatTimeRange(from, to) {
+  if (!from && !to) return 'Anytime'
+  return `${String(from || '').slice(0, 5)} - ${String(to || '').slice(0, 5)}`
+}
+
 function formatDate(d) {
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('en-BD', {
-    day: '2-digit',
+  if (!d) return '—'
+  return new Date(d).toLocaleDateString('en-US', {
+    day: 'numeric',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
   })
 }
 
-async function load() {
+async function loadSummary() {
+  try {
+    const res = await shippingApi.summary()
+    if (res.data?.data) summary.value = res.data.data
+  } catch {
+    // Non-blocking
+  }
+}
+
+async function loadCouriers() {
+  try {
+    const res = await shippingApi.couriers({ active_only: 1, per_page: 100 })
+    couriers.value = res.data?.data || []
+  } catch {
+    couriers.value = []
+  }
+}
+
+async function load(page = 1) {
   loading.value = true
   try {
-    const res = await shippingApi.pickups()
+    const res = await shippingApi.pickups({
+      page,
+      search: search.value || undefined,
+      status: statusFilter.value !== 'all' ? statusFilter.value : undefined,
+      courier_uuid: courierFilter.value || undefined,
+      per_page: 20,
+    })
     pickups.value = res.data.data || []
+    pagination.value = res.data.pagination || res.data.meta || null
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Failed to load pickup requests')
   } finally {
     loading.value = false
   }
 }
 
+async function refreshAll() {
+  await Promise.all([loadSummary(), load(pagination.value?.current_page || 1)])
+}
+
+function openModal() {
+  form.courier_uuid = couriers.value[0]?.uuid || ''
+  form.pickup_date = todayDate
+  form.pickup_time_from = '10:00'
+  form.pickup_time_to = '14:00'
+  form.contact_name = ''
+  form.contact_phone = ''
+  form.address = ''
+  form.notes = ''
+  showModal.value = true
+}
+
 async function submitPickup() {
-  if (!form.value.address) return
+  if (!form.courier_uuid || !form.address.trim()) return
   submitting.value = true
   try {
-    await shippingApi.createPickup(form.value)
-    toast.success('Pickup request submitted.')
-    showForm.value = false
-    form.value = { address: '', phone: '', preferred_date: '', notes: '' }
-    load()
-  } catch (e) {
-    toast.error(e.response?.data?.message || 'Failed to submit pickup request.')
+    await shippingApi.createPickup({
+      courier_uuid: form.courier_uuid,
+      pickup_date: form.pickup_date,
+      pickup_time_from: form.pickup_time_from,
+      pickup_time_to: form.pickup_time_to,
+      contact_name: form.contact_name.trim(),
+      contact_phone: form.contact_phone.trim(),
+      address: form.address.trim(),
+      notes: form.notes.trim() || undefined,
+    })
+    toast.success('Pickup request submitted')
+    showModal.value = false
+    await refreshAll()
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Failed to submit pickup request')
   } finally {
     submitting.value = false
   }
 }
 
-async function cancelPickup(id) {
+async function doCancelPickup() {
+  if (!cancelTarget.value) return
+  cancelling.value = true
   try {
-    await shippingApi.cancelPickup(id)
-    toast.success('Pickup request cancelled.')
-    load()
-  } catch (e) {
-    toast.error(e.response?.data?.message || 'Failed to cancel pickup.')
+    await shippingApi.cancelPickup(cancelTarget.value.uuid)
+    toast.success('Pickup request cancelled')
+    cancelTarget.value = null
+    await refreshAll()
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Failed to cancel pickup')
+  } finally {
+    cancelling.value = false
   }
 }
 
-onMounted(() => load())
+function exportCsv() {
+  if (!pickups.value.length) return toast.info('No pickups to export')
+  const cols = [
+    { key: 'reference', label: 'Reference' },
+    { key: 'courier', label: 'Courier' },
+    { key: 'date', label: 'Pickup Date' },
+    { key: 'slot', label: 'Slot' },
+    { key: 'address', label: 'Address' },
+    { key: 'status', label: 'Status' },
+  ]
+  const rows = pickups.value.map(p => ({
+    reference: p.reference_code,
+    courier: p.courier?.name || '',
+    date: p.pickup_date || '',
+    slot: formatTimeRange(p.pickup_time_from, p.pickup_time_to),
+    address: p.address,
+    status: p.status,
+  }))
+  exportToCsv(rows, cols, 'vendor-pickups.csv')
+}
+
+onMounted(async () => {
+  await Promise.all([loadSummary(), loadCouriers(), load(1)])
+})
 </script>
