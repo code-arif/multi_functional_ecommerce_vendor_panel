@@ -39,6 +39,10 @@
             </p>
           </td>
 
+          <td class="table-cell text-xs" :style="{ color: 'var(--text-secondary)' }">
+            {{ item.warehouse?.name || '—' }}
+          </td>
+
           <td class="table-cell">
             <StatusBadge :value="item.type" />
           </td>
@@ -99,15 +103,18 @@ const breadcrumbItems = computed(() => [
 const typeOptions = [
   { value: '', label: 'All Types' },
   { value: 'adjustment', label: 'Adjustment' },
-  { value: 'purchase', label: 'Purchase' },
-  { value: 'sale', label: 'Sale' },
+  { value: 'reserved', label: 'Checkout Reserved' },
+  { value: 'order_placed', label: 'Order Committed' },
+  { value: 'order_cancelled', label: 'Order Cancelled' },
+  { value: 'transfer_out', label: 'Transfer Out' },
+  { value: 'transfer_in', label: 'Transfer In' },
   { value: 'return', label: 'Return' },
-  { value: 'transfer', label: 'Transfer' },
 ]
 
 const columns = [
   { key: 'product', label: 'Product', class: 'min-w-[180px]' },
-  { key: 'type', label: 'Type', class: 'min-w-[100px]' },
+  { key: 'warehouse', label: 'Warehouse', class: 'min-w-[140px]' },
+  { key: 'type', label: 'Type', class: 'min-w-[120px]' },
   { key: 'quantity', label: 'Qty Change', class: 'min-w-[80px]' },
   { key: 'balance', label: 'Balance', class: 'min-w-[120px]' },
   { key: 'notes', label: 'Notes', class: 'min-w-[200px]' },

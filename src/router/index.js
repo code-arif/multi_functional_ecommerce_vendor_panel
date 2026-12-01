@@ -89,6 +89,11 @@ const routes = [
         name: 'orders-detail',
         component: () => import('@/pages/orders/OrderDetailPage.vue'),
       },
+      {
+        path: 'returns',
+        name: 'returns',
+        component: () => import('@/pages/orders/ReturnsPage.vue'),
+      },
 
       // Inventory
       {
@@ -100,6 +105,11 @@ const routes = [
         path: 'inventory/logs',
         name: 'inventory-logs',
         component: () => import('@/pages/inventory/InventoryLogsPage.vue'),
+      },
+      {
+        path: 'warehouses',
+        name: 'warehouses',
+        component: () => import('@/pages/inventory/WarehousesPage.vue'),
       },
 
       // Coupons

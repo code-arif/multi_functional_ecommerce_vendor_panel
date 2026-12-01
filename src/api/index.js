@@ -130,29 +130,51 @@ export const questionApi = {
 // ORDERS (vendor-scoped)
 // ═══════════════════════════════════════════
 export const orderApi = {
-  list:         p        => client.get('/vendor/orders', { params: p }),
-  show:         id       => client.get(`/vendor/orders/${id}`),
-  updateStatus: (id,d)   => client.patch(`/vendor/orders/${id}/status`, d),
+  list:                p      => client.get('/vendor/orders', { params: p }),
+  stats:               ()     => client.get('/vendor/orders/stats'),
+  show:                id     => client.get(`/vendor/orders/${id}`),
+  updateStatus:        (id,d) => client.patch(`/vendor/orders/${id}/status`, d),
+  bulkStatus:          d      => client.post('/vendor/orders/bulk-status', d),
+  updateTracking:      (id,d) => client.patch(`/vendor/orders/${id}/tracking`, d),
+  pack:                (id,d) => client.post(`/vendor/orders/${id}/pack`, d),
+  dispatch:            (id,d) => client.post(`/vendor/orders/${id}/dispatch`, d),
+  packingSlip:         id     => client.get(`/vendor/orders/${id}/packing-slip`),
+  cancelRequests:      p      => client.get('/vendor/cancel-requests', { params: p }),
+  reviewCancelRequest: (id,d) => client.patch(`/vendor/cancel-requests/${id}`, d),
+}
+
+export const returnApi = {
+  list:     p      => client.get('/vendor/returns', { params: p }),
+  show:     id     => client.get(`/vendor/returns/${id}`),
+  review:   (id,d) => client.patch(`/vendor/returns/${id}/review`, d),
+  submitQc: (id,d) => client.post(`/vendor/returns/${id}/qc`, d),
 }
 
 // ═══════════════════════════════════════════
 // INVENTORY & WAREHOUSES
 // ═══════════════════════════════════════════
 export const inventoryApi = {
-  list:         p  => client.get('/vendor/inventory', { params: p }),
-  summary:      () => client.get('/vendor/inventory/summary'),
-  lowStock:     () => client.get('/vendor/inventory/low-stock'),
-  outOfStock:   () => client.get('/vendor/inventory/out-of-stock'),
-  adjust:       d  => client.post('/vendor/inventory/adjust', d),
-  logs:         p  => client.get('/vendor/inventory/logs', { params: p }),
+  list:             p        => client.get('/vendor/inventory', { params: p }),
+  summary:          ()       => client.get('/vendor/inventory/summary'),
+  lowStock:         ()       => client.get('/vendor/inventory/low-stock'),
+  outOfStock:       ()       => client.get('/vendor/inventory/out-of-stock'),
+  adjust:           d        => client.post('/vendor/inventory/adjust', d),
+  logs:             p        => client.get('/vendor/inventory/logs', { params: p }),
+  transfers:        p        => client.get('/vendor/inventory/transfers', { params: p }),
+  createTransfer:   d        => client.post('/vendor/inventory/transfers', d),
+  dispatchTransfer: id       => client.post(`/vendor/inventory/transfers/${id}/dispatch`),
+  receiveTransfer:  id       => client.post(`/vendor/inventory/transfers/${id}/receive`),
+  cancelTransfer:   id       => client.post(`/vendor/inventory/transfers/${id}/cancel`),
 }
 
 export const warehouseApi = {
-  list:    ()      => client.get('/vendor/warehouses'),
-  store:   d       => client.post('/vendor/warehouses', d),
-  show:    id      => client.get(`/vendor/warehouses/${id}`),
-  update:  (id,d)  => client.put(`/vendor/warehouses/${id}`, d),
-  destroy: id      => client.delete(`/vendor/warehouses/${id}`),
+  list:        p      => client.get('/vendor/warehouses', { params: p }),
+  store:       d      => client.post('/vendor/warehouses', d),
+  show:        id     => client.get(`/vendor/warehouses/${id}`),
+  update:      (id,d) => client.put(`/vendor/warehouses/${id}`, d),
+  destroy:     id     => client.delete(`/vendor/warehouses/${id}`),
+  stocks:      (id,p) => client.get(`/vendor/warehouses/${id}/stocks`, { params: p }),
+  adjustStock: (id,d) => client.post(`/vendor/warehouses/${id}/stocks/adjust`, d),
 }
 
 // ═══════════════════════════════════════════
@@ -165,6 +187,7 @@ export const financeApi = {
   payouts:      p   => client.get('/vendor/finance/payouts', { params: p }),
   requestPayout: d  => client.post('/vendor/finance/payouts', d),
   settlements:  p   => client.get('/vendor/finance/settlements', { params: p }),
+  codCollections: p => client.get('/vendor/finance/cod-collections', { params: p }),
 }
 
 // ═══════════════════════════════════════════

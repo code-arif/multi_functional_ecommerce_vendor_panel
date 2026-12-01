@@ -147,12 +147,14 @@ const navGroups = [
     direct: false,
     items: [
       { name: 'All Orders', to: '/orders', icon: ClipboardDocumentListIcon },
+      { name: 'Returns & RMA', to: '/returns', icon: ArrowPathIcon },
     ],
   },
   {
     name: 'Inventory', icon: ArchiveBoxIcon,
     items: [
       { name: 'Stock Overview', to: '/inventory', icon: ArchiveBoxIcon },
+      { name: 'Warehouses', to: '/warehouses', icon: BuildingStorefrontIcon },
       { name: 'Stock History', to: '/inventory/logs', icon: ArrowPathIcon },
     ],
   },

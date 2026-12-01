@@ -131,6 +131,12 @@
           <p class="text-[11px]" :style="{ color: 'var(--text-muted)' }">
             Courier: {{ item.courier?.display_name || item.courier?.name || '—' }}
           </p>
+          <p v-if="item.warehouse" class="text-[11px] mt-0.5 font-medium" :style="{ color: 'var(--color-primary)' }">
+            Hub: {{ item.warehouse.name }} ({{ item.warehouse.code }})
+          </p>
+          <p v-if="item.orders && item.orders.length" class="text-[10px] mt-0.5 font-mono" :style="{ color: 'var(--text-secondary)' }">
+            Orders: {{ item.orders.map(o => '#' + o.order_number).join(', ') }}
+          </p>
         </td>
 
         <td class="table-cell align-top max-w-xs">
@@ -182,15 +188,28 @@
           </div>
 
           <form @submit.prevent="submitPickup" class="p-6 overflow-y-auto space-y-4 bg-white">
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Courier Partner *</label>
-              <SelectBox
-                v-model="form.courier_uuid"
-                :options="courierModalOptions"
-                placeholder="Select courier..."
-                searchable
-                full-width
-              />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Courier Partner *</label>
+                <SelectBox
+                  v-model="form.courier_uuid"
+                  :options="courierModalOptions"
+                  placeholder="Select courier..."
+                  searchable
+                  full-width
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Warehouse (Auto-fills Address)</label>
+                <SelectBox
+                  v-model="form.warehouse_uuid"
+                  :options="warehouseModalOptions"
+                  placeholder="Optional warehouse..."
+                  searchable
+                  full-width
+                  @change="onWarehouseSelect"
+                />
+              </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -258,6 +277,31 @@
               ></textarea>
             </div>
 
+            <div v-if="readyOrders.length">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Attach Packed / Ready-to-Ship Orders (Optional)
+              </label>
+              <div class="max-h-32 overflow-y-auto rounded-xl border border-slate-200 p-2.5 space-y-1.5 bg-slate-50">
+                <label
+                  v-for="o in readyOrders"
+                  :key="o.uuid"
+                  class="flex items-center justify-between gap-2 text-xs text-slate-800 cursor-pointer hover:bg-white rounded px-2 py-1"
+                >
+                  <span class="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      :value="o.uuid"
+                      v-model="form.order_uuids"
+                      class="w-3.5 h-3.5 rounded"
+                      style="accent-color: var(--color-primary)"
+                    />
+                    <span class="font-mono font-bold">#{{ o.order_number }}</span>
+                  </span>
+                  <span class="text-[11px] text-slate-500">৳{{ Number(o.total_amount || 0).toLocaleString() }}</span>
+                </label>
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Notes</label>
               <textarea
@@ -306,7 +350,7 @@ import SelectBox from '@ecom/ui/components/SelectBox.vue'
 import StatusBadge from '@ecom/ui/components/StatusBadge.vue'
 import ConfirmModal from '@ecom/ui/components/ConfirmModal.vue'
 import { useCsvExport } from '@ecom/ui/composables/useCsvExport'
-import { shippingApi } from '@/api'
+import { shippingApi, warehouseApi, orderApi } from '@/api'
 import {
   TruckIcon,
   ClipboardDocumentListIcon,
@@ -323,6 +367,8 @@ const { exportToCsv } = useCsvExport()
 
 const pickups = ref([])
 const couriers = ref([])
+const warehouses = ref([])
+const readyOrders = ref([])
 const pagination = ref(null)
 const loading = ref(true)
 const search = ref('')
@@ -345,6 +391,7 @@ const todayDate = new Date().toISOString().split('T')[0]
 
 const form = reactive({
   courier_uuid: '',
+  warehouse_uuid: '',
   pickup_date: todayDate,
   pickup_time_from: '10:00',
   pickup_time_to: '14:00',
@@ -352,6 +399,7 @@ const form = reactive({
   contact_phone: '',
   address: '',
   notes: '',
+  order_uuids: [],
 })
 
 const breadcrumbItems = computed(() => [
@@ -376,6 +424,11 @@ const courierFilterOptions = computed(() => [
 const courierModalOptions = computed(() =>
   couriers.value.map(c => ({ value: c.uuid, label: c.display_name || c.name }))
 )
+
+const warehouseModalOptions = computed(() => [
+  { value: '', label: 'Manual Address' },
+  ...warehouses.value.map(w => ({ value: w.uuid, label: `${w.name} (${w.code})` })),
+])
 
 const columns = [
   { key: 'reference', label: 'Reference & Courier', class: 'w-56' },
@@ -427,6 +480,28 @@ async function loadCouriers() {
   }
 }
 
+async function loadWarehouseAndOrderOptions() {
+  try {
+    const [wRes, oRes] = await Promise.all([
+      warehouseApi.list({ per_page: 100 }),
+      orderApi.list({ status: 'ready_to_ship', per_page: 50 }),
+    ])
+    warehouses.value = wRes.data?.data || []
+    readyOrders.value = oRes.data?.data || []
+  } catch {
+    // Non-blocking
+  }
+}
+
+function onWarehouseSelect(uuid) {
+  const w = warehouses.value.find(item => item.uuid === uuid)
+  if (!w) return
+  if (w.contact_name) form.contact_name = w.contact_name
+  if (w.contact_phone) form.contact_phone = w.contact_phone
+  const parts = [w.address_line_1, w.address_line_2, w.city, w.state, w.postal_code, w.country].filter(Boolean)
+  if (parts.length) form.address = parts.join(', ')
+}
+
 async function load(page = 1) {
   loading.value = true
   try {
@@ -452,6 +527,7 @@ async function refreshAll() {
 
 function openModal() {
   form.courier_uuid = couriers.value[0]?.uuid || ''
+  form.warehouse_uuid = ''
   form.pickup_date = todayDate
   form.pickup_time_from = '10:00'
   form.pickup_time_to = '14:00'
@@ -459,21 +535,24 @@ function openModal() {
   form.contact_phone = ''
   form.address = ''
   form.notes = ''
+  form.order_uuids = []
   showModal.value = true
 }
 
 async function submitPickup() {
-  if (!form.courier_uuid || !form.address.trim()) return
+  if (!form.courier_uuid || (!form.warehouse_uuid && !form.address.trim())) return
   submitting.value = true
   try {
     await shippingApi.createPickup({
       courier_uuid: form.courier_uuid,
+      warehouse_uuid: form.warehouse_uuid || undefined,
       pickup_date: form.pickup_date,
       pickup_time_from: form.pickup_time_from,
       pickup_time_to: form.pickup_time_to,
-      contact_name: form.contact_name.trim(),
-      contact_phone: form.contact_phone.trim(),
-      address: form.address.trim(),
+      contact_name: form.contact_name.trim() || undefined,
+      contact_phone: form.contact_phone.trim() || undefined,
+      address: form.address.trim() || undefined,
+      order_uuids: form.order_uuids.length ? form.order_uuids : undefined,
       notes: form.notes.trim() || undefined,
     })
     toast.success('Pickup request submitted')
@@ -523,6 +602,6 @@ function exportCsv() {
 }
 
 onMounted(async () => {
-  await Promise.all([loadSummary(), loadCouriers(), load(1)])
+  await Promise.all([loadSummary(), loadCouriers(), loadWarehouseAndOrderOptions(), load(1)])
 })
 </script>
