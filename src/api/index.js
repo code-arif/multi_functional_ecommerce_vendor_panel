@@ -116,6 +116,9 @@ export const productApi = {
   uploadImage:      d        => client.post('/vendor/products/upload-image', d, { headers: { 'Content-Type': 'multipart/form-data' } }),
   uploadVideo:      d        => client.post('/vendor/products/upload-video', d, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 }),
   destroy:          uuid     => client.delete(`/vendor/products/${uuid}`),
+  submit:           uuid     => client.post(`/vendor/products/${uuid}/submit`),
+  withdraw:         uuid     => client.post(`/vendor/products/${uuid}/withdraw`),
+  pause:            uuid     => client.post(`/vendor/products/${uuid}/pause`),
 }
 
 // ═══════════════════════════════════════════

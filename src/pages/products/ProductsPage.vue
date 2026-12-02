@@ -54,6 +54,9 @@
             <div>
               <p class="font-semibold text-sm" :style="{ color: 'var(--text-primary)' }">{{ item.name }}</p>
               <p class="text-xs" :style="{ color: 'var(--text-muted)' }">{{ item.sku || 'No SKU' }}</p>
+              <p v-if="item.status === 'rejected' && item.rejection_reason" class="text-xs mt-0.5" :style="{ color: '#dc2626' }">
+                {{ item.rejection_reason }}
+              </p>
             </div>
           </div>
         </td>
@@ -105,6 +108,30 @@
 
         <td class="table-cell text-right">
           <div class="flex items-center justify-end gap-1">
+            <Tooltip v-if="canSubmit(item)" text="Submit for review">
+              <button @click="moderate(item, 'submit', 'Product submitted for review.')"
+                :disabled="actingUuid === item.uuid"
+                class="p-1.5 rounded-lg border hover:border-emerald-400 transition-all disabled:opacity-40"
+                :style="{ borderColor: 'var(--border-color)', color: '#059669' }">
+                <PaperAirplaneIcon class="w-4 h-4" />
+              </button>
+            </Tooltip>
+            <Tooltip v-if="item.status === 'pending_review'" text="Withdraw from review">
+              <button @click="moderate(item, 'withdraw', 'Product withdrawn from review.')"
+                :disabled="actingUuid === item.uuid"
+                class="p-1.5 rounded-lg border hover:border-amber-400 transition-all disabled:opacity-40"
+                :style="{ borderColor: 'var(--border-color)', color: '#d97706' }">
+                <ArrowUturnLeftIcon class="w-4 h-4" />
+              </button>
+            </Tooltip>
+            <Tooltip v-if="item.status === 'active' && item.is_owner" text="Pause listing">
+              <button @click="moderate(item, 'pause', 'Product paused and removed from the storefront.')"
+                :disabled="actingUuid === item.uuid"
+                class="p-1.5 rounded-lg border hover:border-slate-400 transition-all disabled:opacity-40"
+                :style="{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }">
+                <PauseCircleIcon class="w-4 h-4" />
+              </button>
+            </Tooltip>
             <Tooltip text="View">
               <router-link :to="`/products/${item.uuid}`"
                 class="p-1.5 rounded-lg border hover:border-gray-400 transition-all"
@@ -162,6 +189,9 @@ import {
   EyeIcon,
   ArrowPathIcon,
   ArrowDownTrayIcon,
+  PaperAirplaneIcon,
+  ArrowUturnLeftIcon,
+  PauseCircleIcon,
 } from '@heroicons/vue/24/outline'
 import { useCsvExport } from '@ecom/ui/composables/useCsvExport'
 
@@ -183,8 +213,10 @@ const breadcrumbItems = computed(() => [
 const statusOptions = [
   { value: '', label: 'All Status' },
   { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
+  { value: 'pending_review', label: 'In Review' },
+  { value: 'rejected', label: 'Rejected' },
   { value: 'draft', label: 'Draft' },
+  { value: 'inactive', label: 'Paused' },
 ]
 
 const columns = [
@@ -242,6 +274,27 @@ async function doDelete() {
     toast.error('Failed to remove product.')
   } finally {
     deleting.value = false
+  }
+}
+
+const actingUuid = ref('')
+
+function canSubmit(item) {
+  return item.is_owner && ['draft', 'rejected', 'inactive'].includes(item.status)
+}
+
+async function moderate(item, action, message) {
+  actingUuid.value = item.uuid
+  try {
+    await productApi[action](item.uuid)
+    toast.success(message)
+    load()
+  } catch (e) {
+    const errors = e?.response?.data?.errors
+    const firstError = errors ? Object.values(errors)[0]?.[0] : null
+    toast.error(firstError || e?.response?.data?.message || 'Could not update this product.')
+  } finally {
+    actingUuid.value = ''
   }
 }
 
