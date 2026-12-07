@@ -197,6 +197,26 @@
                 <EyeIcon class="w-4 h-4" />
               </button>
             </Tooltip>
+            <Tooltip text="Print AWB label">
+              <button
+                @click="printAwb(item)"
+                :disabled="printBusy === `${item.uuid}:awb`"
+                class="p-1.5 rounded-lg border transition-colors disabled:opacity-40"
+                :style="{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }"
+              >
+                <PrinterIcon class="w-4 h-4" />
+              </button>
+            </Tooltip>
+            <Tooltip text="Print packing slip">
+              <button
+                @click="printPackingSlip(item)"
+                :disabled="printBusy === `${item.uuid}:slip`"
+                class="p-1.5 rounded-lg border transition-colors disabled:opacity-40"
+                :style="{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }"
+              >
+                <DocumentTextIcon class="w-4 h-4" />
+              </button>
+            </Tooltip>
             <Tooltip text="Assign Courier">
               <button
                 @click="openAssignModal(item)"
@@ -503,6 +523,7 @@ import SelectBox from '@ecom/ui/components/SelectBox.vue'
 import StatusBadge from '@ecom/ui/components/StatusBadge.vue'
 import Tooltip from '@ecom/ui/components/Tooltip.vue'
 import { useCsvExport } from '@ecom/ui/composables/useCsvExport'
+import { useDocumentDownload } from '@ecom/ui/composables/useDocumentDownload'
 import { shippingApi, orderApi } from '@/api'
 import {
   TruckIcon,
@@ -513,11 +534,15 @@ import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
   EyeIcon,
+  PrinterIcon,
+  DocumentTextIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 
 const toast = useToast()
 const { exportToCsv } = useCsvExport()
+const { downloadDocument } = useDocumentDownload()
+const printBusy = ref('')
 
 const shipments = ref([])
 const couriers = ref([])
@@ -618,7 +643,7 @@ const columns = [
   { key: 'courier', label: 'Courier', class: 'w-44' },
   { key: 'recipient', label: 'Recipient' },
   { key: 'status', label: 'Status', class: 'w-36' },
-  { key: 'actions', label: 'Actions', class: 'w-44 text-right' },
+  { key: 'actions', label: 'Actions', class: 'w-60 text-right' },
 ]
 
 function mapStatusBadge(status) {
@@ -790,6 +815,30 @@ async function openDetailModal(item) {
     // Keep row data
   } finally {
     detailModal.loading = false
+  }
+}
+
+async function printAwb(item) {
+  printBusy.value = `${item.uuid}:awb`
+  try {
+    await downloadDocument(
+      () => shippingApi.awb(item.uuid),
+      `AWB-${item.tracking_number || 'label'}.pdf`
+    )
+  } finally {
+    printBusy.value = ''
+  }
+}
+
+async function printPackingSlip(item) {
+  printBusy.value = `${item.uuid}:slip`
+  try {
+    await downloadDocument(
+      () => shippingApi.packingSlip(item.uuid),
+      `PACKING-SLIP-${item.tracking_number || 'document'}.pdf`
+    )
+  } finally {
+    printBusy.value = ''
   }
 }
 

@@ -78,35 +78,61 @@
         </div>
       </div>
 
-      <!-- Invite Form -->
-      <div v-if="showInviteForm" class="card p-5 h-fit">
-        <h3 class="font-bold text-sm mb-4" :style="{ color: 'var(--text-primary)' }">Invite Staff Member</h3>
-        <form @submit.prevent="inviteStaff" class="space-y-4">
-          <div>
-            <label class="label">Name</label>
-            <input v-model="inviteForm.name" type="text" required class="input" placeholder="Full name" />
+      <!-- Pending Invitations + Invite Form -->
+      <div class="space-y-6 h-fit">
+        <div v-if="invitations.length" class="card overflow-hidden">
+          <div class="px-5 py-4 border-b" :style="{ borderColor: 'var(--border-light)' }">
+            <h3 class="font-bold text-sm" :style="{ color: 'var(--text-primary)' }">Pending Invitations</h3>
+            <p class="text-xs" :style="{ color: 'var(--text-muted)' }">
+              Links already emailed. Cancelling one makes it stop working.
+            </p>
           </div>
-          <div>
-            <label class="label">Email</label>
-            <input v-model="inviteForm.email" type="email" required class="input" placeholder="email@example.com" />
+          <div class="divide-y" :style="{ borderColor: 'var(--border-light)' }">
+            <div v-for="invitation in invitations" :key="invitation.uuid"
+              class="flex items-start justify-between gap-3 px-5 py-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold truncate" :style="{ color: 'var(--text-primary)' }">
+                  {{ invitation.email }}
+                </p>
+                <p class="text-xs" :style="{ color: 'var(--text-muted)' }">
+                  {{ roleLabel(invitation.role) }} · expires {{ formatDate(invitation.expires_at) }}
+                </p>
+              </div>
+              <button @click="confirmRevoke(invitation)"
+                :disabled="busyKey === invitation.uuid"
+                class="text-xs font-semibold px-2 py-1 rounded transition disabled:opacity-40 shrink-0"
+                :style="{ color: 'var(--danger)' }"
+                title="Cancel this invitation">
+                {{ busyKey === invitation.uuid ? '...' : 'Cancel' }}
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="label">Role</label>
-            <SelectBox v-model="inviteForm.role" :options="roleOptions" placeholder="Select role..." />
-          </div>
-          <div>
-            <label class="label">Password (Optional for new accounts)</label>
-            <input v-model="inviteForm.password" type="password" class="input" placeholder="Temporary password (min 8 chars)" />
-          </div>
-          <div class="flex gap-3">
-            <button type="submit" :disabled="inviting" class="btn-primary flex-1 justify-center">
-              {{ inviting ? 'Adding...' : 'Add Staff' }}
-            </button>
-            <button @click="showInviteForm = false" type="button" class="btn-ghost">
-              Cancel
-            </button>
-          </div>
-        </form>
+        </div>
+
+        <div v-if="showInviteForm" class="card p-5">
+          <h3 class="font-bold text-sm mb-4" :style="{ color: 'var(--text-primary)' }">Invite Staff Member</h3>
+          <form @submit.prevent="sendInvitation" class="space-y-4">
+            <div>
+              <label class="label">Email</label>
+              <input v-model="inviteForm.email" type="email" required class="input" placeholder="email@example.com" />
+            </div>
+            <div>
+              <label class="label">Role</label>
+              <SelectBox v-model="inviteForm.role" :options="roleOptions" placeholder="Select role..." />
+            </div>
+            <p class="text-xs" :style="{ color: 'var(--text-muted)' }">
+              They receive a single-use link and set their own password.
+            </p>
+            <div class="flex gap-3">
+              <button type="submit" :disabled="inviting" class="btn-primary flex-1 justify-center">
+                {{ inviting ? 'Sending...' : 'Send Invitation' }}
+              </button>
+              <button @click="showInviteForm = false" type="button" class="btn-ghost">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -118,6 +144,16 @@
       confirmText="Remove"
       @confirm="executeRemove"
       @cancel="removeModal.show = false"
+    />
+
+    <ConfirmModal
+      :show="revokeModal.show"
+      :loading="revokeModal.loading"
+      title="Cancel Invitation"
+      :message="`Cancel the invitation to ${revokeModal.invitation?.email || 'this address'}? The link already emailed to them will stop working.`"
+      confirmText="Cancel Invitation"
+      @confirm="executeRevoke"
+      @cancel="revokeModal.show = false"
     />
   </div>
 </template>
@@ -137,10 +173,12 @@ const toast = useToast()
 const loading = ref(true)
 const staff = ref([])
 const busyKey = ref(null)
+const invitations = ref([])
 const showInviteForm = ref(false)
 const inviting = ref(false)
-const inviteForm = ref({ name: '', email: '', role: 'staff', password: '' })
+const inviteForm = ref({ email: '', role: 'staff' })
 const removeModal = reactive({ show: false, loading: false, member: null })
+const revokeModal = reactive({ show: false, loading: false, invitation: null })
 
 const roleOptions = [
   { value: 'staff', label: 'Staff' },
@@ -158,8 +196,20 @@ function memberKey(member) {
   return member?.uuid || member?.id
 }
 
+function roleLabel(role) {
+  return roleOptions.find(option => option.value === role)?.label || role
+}
+
+function formatDate(value) {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 function openInvite() {
-  inviteForm.value = { name: '', email: '', role: 'staff', password: '' }
+  inviteForm.value = { email: '', role: 'staff' }
   showInviteForm.value = true
 }
 
@@ -175,23 +225,54 @@ async function loadStaff() {
   }
 }
 
-async function inviteStaff() {
-  if (!inviteForm.value.name || !inviteForm.value.email) return
+async function loadInvitations() {
+  try {
+    const res = await staffApi.invitations()
+    invitations.value = res.data.data || []
+  } catch {
+    invitations.value = []
+  }
+}
+
+async function sendInvitation() {
+  if (!inviteForm.value.email) return
   inviting.value = true
   try {
-    await staffApi.store({
-      name: inviteForm.value.name,
+    await staffApi.invite({
       email: inviteForm.value.email,
       role: inviteForm.value.role,
-      ...(inviteForm.value.password ? { password: inviteForm.value.password } : {}),
     })
-    toast.success(`Added ${inviteForm.value.email} to staff.`)
+    toast.success(`Invitation sent to ${inviteForm.value.email}.`)
     showInviteForm.value = false
-    await loadStaff()
+    await loadInvitations()
   } catch (e) {
-    toast.error(e.response?.data?.message || 'Failed to add staff member.')
+    toast.error(e.response?.data?.message || 'Failed to send invitation.')
   } finally {
     inviting.value = false
+  }
+}
+
+function confirmRevoke(invitation) {
+  revokeModal.invitation = invitation
+  revokeModal.show = true
+}
+
+async function executeRevoke() {
+  if (!revokeModal.invitation) return
+  const uuid = revokeModal.invitation.uuid
+  busyKey.value = uuid
+  revokeModal.loading = true
+  try {
+    await staffApi.revokeInvitation(uuid)
+    toast.success('Invitation revoked. The emailed link no longer works.')
+    revokeModal.show = false
+    revokeModal.invitation = null
+    await loadInvitations()
+  } catch (e) {
+    toast.error(e.response?.data?.message || 'Failed to revoke invitation.')
+  } finally {
+    revokeModal.loading = false
+    busyKey.value = null
   }
 }
 
@@ -249,5 +330,5 @@ async function executeRemove() {
   }
 }
 
-onMounted(loadStaff)
+onMounted(() => Promise.all([loadStaff(), loadInvitations()]))
 </script>
