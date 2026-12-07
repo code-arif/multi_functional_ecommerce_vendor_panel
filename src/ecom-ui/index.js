@@ -17,6 +17,8 @@ export { default as ImagePicker } from './components/ImagePicker.vue'
 export { default as DatePicker } from './components/DatePicker.vue'
 export { default as SettingsCard } from './components/SettingsCard.vue'
 export { default as NotificationModal } from './components/NotificationModal.vue'
+export { default as TwoFactorCard } from './components/security/TwoFactorCard.vue'
+export { default as TwoFactorChallenge } from './components/security/TwoFactorChallenge.vue'
 export { default as ProfileModal } from './components/ProfileModal.vue'
 
 // ═══════════════════════════════════════════

@@ -89,6 +89,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { canVisit } from '@/router/access'
 import { ChevronDownIcon } from '@heroicons/vue/24/outline'
 
 import {
@@ -193,6 +194,7 @@ const navGroups = [
       { name: 'Shop Addresses', to: '/settings/addresses', icon: MapPinIcon },
       { name: 'Payout Accounts', to: '/settings/bank', icon: BanknotesIcon },
       { name: 'Staff', to: '/settings/staff', icon: UserGroupIcon },
+      { name: 'Security', to: '/settings/security', icon: ShieldExclamationIcon },
     ],
   },
 ]
@@ -203,7 +205,17 @@ const restrictedNavGroups = [
   { name: 'Support', icon: QuestionMarkCircleIcon, direct: true, to: '/support' },
 ]
 
-const visibleNavGroups = computed(() => (auth.isShopActive ? navGroups : restrictedNavGroups))
+// Hide what the staff grant (or the owner-only rules) does not cover, and drop a
+// group whose every item was hidden.
+function permitted(groups) {
+  return groups
+    .map(group => group.direct
+      ? (canVisit(auth, group.to) ? group : null)
+      : { ...group, items: group.items.filter(item => canVisit(auth, item.to)) })
+    .filter(group => group && (group.direct || group.items.length))
+}
+
+const visibleNavGroups = computed(() => permitted(auth.isShopActive ? navGroups : restrictedNavGroups))
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(openGroups))

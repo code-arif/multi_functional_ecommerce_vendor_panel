@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useToast } from 'vue-toastification'
+import { askForCode } from '@ecom/ui/composables/useTwoFactorChallenge.js'
 
 const BASE = import.meta.env.VITE_VENDOR_API_URL || 'http://localhost:8000/api/v1'
 
@@ -22,7 +23,7 @@ export function setVendorInactiveHandler(fn) {
   onVendorInactiveHandler = fn
 }
 
-client.interceptors.response.use(r => r, err => {
+client.interceptors.response.use(r => r, async err => {
   if (err.response?.status === 401) {
     localStorage.removeItem('vendor_token')
     localStorage.removeItem('vendor_user')
@@ -45,6 +46,22 @@ client.interceptors.response.use(r => r, err => {
   } else if (err.response?.status === 500) {
     useToast().error('Server error. Please try again.')
   }
+
+  // A payout wants a two-factor code: ask, then replay it once with the code in
+  // the header. The server remembers the confirmation for its step-up window.
+  if (
+    err.response?.status === 423
+    && err.response?.data?.code === 'two_factor_required'
+    && !err.config?._twoFactorRetry
+  ) {
+    const code = await askForCode(err.response.data.message)
+    if (code) {
+      err.config._twoFactorRetry = true
+      err.config.headers = { ...(err.config.headers || {}), 'X-2FA-Code': code }
+      return client.request(err.config)
+    }
+  }
+
   return Promise.reject(err)
 })
 
@@ -58,6 +75,15 @@ export const authApi = {
   logout:      () => client.post('/auth/logout'),
   me:          () => client.get('/auth/me'),
   register:    d => client.post('/auth/vendor/register', d),
+}
+
+// Two-factor (P4.6)
+export const twoFactorApi = {
+  status:    () => client.get('/auth/2fa/status'),
+  enrol:     () => client.post('/auth/2fa/enrol'),
+  confirm:   code => client.post('/auth/2fa/confirm', { code }),
+  challenge: code => client.post('/auth/2fa/challenge', { code }),
+  disable:   password => client.delete('/auth/2fa', { data: { password } }),
 }
 
 // ═══════════════════════════════════════════

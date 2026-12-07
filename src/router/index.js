@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { canVisit } from '@/router/access'
 
 import VendorLayout from '@/components/layout/VendorLayout.vue'
 import LoginPage from '@/pages/LoginPage.vue'
@@ -21,6 +22,11 @@ const routes = [
         path: '',
         name: 'dashboard',
         component: () => import('@/pages/DashboardPage.vue'),
+      },
+      {
+        path: 'forbidden',
+        name: 'forbidden',
+        component: () => import('@/pages/ForbiddenPage.vue'),
       },
       {
         path: 'account-status',
@@ -196,6 +202,12 @@ const routes = [
         name: 'settings-staff',
         component: () => import('@/pages/settings/StaffPage.vue'),
       },
+      {
+        // Owner-only: the access map treats everything under /settings that way.
+        path: 'settings/security',
+        name: 'settings-security',
+        component: () => import('@/pages/settings/SecurityPage.vue'),
+      },
     ],
   },
 
@@ -212,13 +224,18 @@ router.beforeEach((to, from, next) => {
   const auth = useAuthStore()
   if (to.meta.requiresAuth && !auth.isLoggedIn) return next('/login')
   if (to.meta.guest && auth.isLoggedIn) {
-    return next(auth.isShopActive ? '/' : '/account-status')
+    return next(auth.isShopActive ? (auth.landingPath || '/') : '/account-status')
   }
   if (auth.isLoggedIn && !auth.isShopActive && !to.meta.allowInactiveVendor) {
     return next('/account-status')
   }
   if (auth.isLoggedIn && auth.isShopActive && to.name === 'account-status') {
     return next('/')
+  }
+  // A staff grant that does not cover this page means the page must not mount:
+  // every request inside it would answer 403.
+  if (auth.isLoggedIn && to.name !== 'forbidden' && !canVisit(auth, to.path, to.name)) {
+    return next({ name: 'forbidden' })
   }
   next()
 })

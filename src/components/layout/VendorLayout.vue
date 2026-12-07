@@ -19,6 +19,8 @@
         </router-view>
       </main>
     </div>
+
+    <TwoFactorChallenge />
   </div>
 </template>
 
@@ -26,6 +28,7 @@
 import { ref, watch } from 'vue'
 import VendorSidebar from '@/components/layout/VendorSidebar.vue'
 import VendorNavbar from '@/components/layout/VendorNavbar.vue'
+import TwoFactorChallenge from '@ecom/ui/components/security/TwoFactorChallenge.vue'
 
 const SIDEBAR_STATE_KEY = 'vendor_sidebar_open'
 const sidebarOpen = ref(localStorage.getItem(SIDEBAR_STATE_KEY) !== 'false')
