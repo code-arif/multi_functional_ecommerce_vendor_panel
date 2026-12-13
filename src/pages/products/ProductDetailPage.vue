@@ -140,7 +140,7 @@
               <p class="text-xs mb-1" :style="{ color: 'var(--text-muted)' }">Description</p>
               <div class="prose prose-sm max-w-none rounded-lg p-3"
                 :style="{ border: '1px solid var(--border-color)', color: 'var(--text-primary)' }"
-                v-html="product.description" />
+                v-html="safeDescription" />
             </div>
           </div>
         </div>
@@ -307,6 +307,7 @@ import Breadcrumb from '@ecom/ui/components/Breadcrumb.vue'
 import StatusBadge from '@ecom/ui/components/StatusBadge.vue'
 import { productApi } from '@/api'
 import { ShoppingBagIcon, ExclamationTriangleIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
+import { sanitizeHtml } from '@/lib/sanitize-html'
 
 const route = useRoute()
 const toast = useToast()
@@ -320,6 +321,9 @@ const breadcrumbItems = computed(() => [
   { label: 'Products', to: '/products', icon: ShoppingBagIcon },
   { label: product.value?.name || 'Product Detail' },
 ])
+
+// SEC-01: description is rich HTML, so sanitize it before rendering.
+const safeDescription = computed(() => sanitizeHtml(product.value?.description || ''))
 
 const vendorPricing = computed(() => product.value?.vendor_pricing || null)
 
